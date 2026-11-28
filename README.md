@@ -14,6 +14,9 @@ and lobby inventory actions.
 Additions:
 - Replaced "Random Answer" with "Autoanswer": Learns the correct answers gradually and when it gets a learned answer it picks the correct option, when it gets it wrong it sees the correct one and learns it. No question limit, could be like 5000, but it would take very very very long time to learn. So it's like an educated guess basically. (Requested by @jeffisthebe, issue #1)
 
+Bugs:
+- While testing I found a bug where it wouldn't learn wrong answers 80% of the time if Auto Continue was on, so you had to switch it off and wait for the annoying 3 second timer. Fixing in next update.
+
 ## Features
 
 -   Floating, draggable control panel with minimize, restore, and close
