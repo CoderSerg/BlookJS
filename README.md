@@ -10,10 +10,9 @@ and lobby inventory actions.
 > can break when Blooket changes its website.
 
 ## Changelog
-### v0.13
+### v0.14
 Additions:
-- Cafe support
-- Adding commands to README later
+- Replaced "Random Answer" with "Autoanswer": Learns the correct answers gradually and when it gets a learned answer it picks the correct option, when it gets it wrong it sees the correct one and learns it. No question limit, could be like 5000, but it would take very very very long time to learn. So it's like an educated guess basically. (Requested by @jeffisthebe, issue #1)
 
 ## Features
 
