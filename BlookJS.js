@@ -47,6 +47,17 @@
   let lastCafe = 0;
   let lastAsk = 0;
   const lastServe = new Map();
+  const ANSWER_STORE_KEY = "blookjs-answers";
+  const answerTable = new Map();
+  let lastPicked = null;
+  let lastRecorded = "";
+  let recordTimer = null;
+  try {
+    const raw = window.localStorage.getItem(ANSWER_STORE_KEY);
+    if (raw) Object.entries(JSON.parse(raw)).forEach(([q, a]) => answerTable.set(q, a));
+  } catch (error) {
+    answerTable.clear();
+  }
   const armedSell = { kind: null, until: 0 };
   let lastFish = 0;
   let onlineType = null;
@@ -299,7 +310,8 @@
     if (!seenQuestion || seenQuestion.key !== key) seenQuestion = { key, due: now + answerDelay };
     if (now < seenQuestion.due) return;
     if (!answered || answered.key !== key) {
-      const position = Math.floor(Math.random() * info.choices.length);
+      const learned = knownAnswerIndex(info);
+      const position = learned >= 0 ? learned : Math.floor(Math.random() * info.choices.length);
       answered = { key, at: now, via: position < 4 ? "key" : "direct", position };
       if (position >= 4) {
         info.props.sendAnswer(info.choices[position]);
@@ -1018,6 +1030,62 @@
     return kflags[name];
   };
 
+  const saveAnswers = () => {
+    try {
+      window.localStorage.setItem(ANSWER_STORE_KEY, JSON.stringify(Object.fromEntries(answerTable)));
+    } catch (error) {
+      return;
+    }
+  };
+
+  const rememberAnswer = (question, answer) => {
+    const q = String(question || "").trim();
+    const a = String(answer || "").trim();
+    if (!q || !a || answerTable.get(q) === a) return false;
+    answerTable.delete(q);
+    answerTable.set(q, a);
+    while (answerTable.size > 5000) answerTable.delete(answerTable.keys().next().value);
+    saveAnswers();
+    return true;
+  };
+
+  const knownAnswerIndex = info => {
+    const known = answerTable.get(String(info.question.text || "").trim());
+    if (!known) return -1;
+    const want = known.toLowerCase();
+    return info.choices.findIndex(c => c.trim().toLowerCase() === want);
+  };
+
+  const onPickEvent = event => {
+    const info = readQuestion();
+    if (!info || info.done) return;
+    let answer = null;
+    if (event.type === "keydown") {
+      const n = Number(event.key);
+      if (n >= 1 && n <= 4 && n <= info.choices.length) answer = info.choices[n - 1];
+    } else {
+      let node = event.target;
+      for (let i = 0; node && node.nodeType === 1 && i < 6 && !answer; i += 1, node = node.parentElement) {
+        const text = (node.textContent || "").trim();
+        if (text && info.choices.some(c => c.trim() === text)) answer = text;
+      }
+    }
+    if (answer) lastPicked = { key: questionKey(info), answer: answer.trim() };
+  };
+
+  const recordTick = () => {
+    const info = readQuestion();
+    if (!info || !info.done) return;
+    const key = questionKey(info);
+    if (lastRecorded === key) return;
+    lastRecorded = key;
+    const fb = info.feedback;
+    const correct = Array.isArray(fb.correctAnswers) ? fb.correctAnswers : mapValues(fb.correctAnswers);
+    let answer = correct.length ? String(correct[0]) : null;
+    if (!answer && fb.isCorrect === true && lastPicked && lastPicked.key === key) answer = lastPicked.answer;
+    if (answer) rememberAnswer(info.question.text, answer);
+  };
+
   const setGeneralFlag = (name, enabled) => {
     gflags[name] = Boolean(enabled);
     syncLoop();
@@ -1336,7 +1404,7 @@
   };
 
   const api = {
-    version: "0.13.0",
+    version: "0.14.0",
     crypto: {
       getPrize: () => lastPrize,
       reveal: () => {
@@ -1478,6 +1546,15 @@
       },
       pickTarget: userId => send("swapOrTake", { targetUserId: userId }),
     },
+    answers: {
+      get: () => Object.fromEntries(answerTable),
+      size: () => answerTable.size,
+      set: (question, answer) => rememberAnswer(question, answer),
+      clear: () => {
+        answerTable.clear();
+        saveAnswers();
+      },
+    },
     cafe: {
       getState: cafeState,
       serveAll: () => {
@@ -1497,6 +1574,10 @@
     },
     general: {
       randomAnswer: (enabled = true, delayMs) => {
+        if (typeof delayMs === "number") answerDelay = Math.max(0, delayMs);
+        return setGeneralFlag("random", enabled);
+      },
+      autoAnswer: (enabled = true, delayMs) => {
         if (typeof delayMs === "number") answerDelay = Math.max(0, delayMs);
         return setGeneralFlag("random", enabled);
       },
@@ -1599,6 +1680,9 @@
       });
       fontFaces = [];
       removeMinutesGuard();
+      clearInterval(recordTimer);
+      window.removeEventListener("click", onPickEvent, true);
+      window.removeEventListener("keydown", onPickEvent, true);
       if (unlimitedMinutes) setTimeLimitRemoved(false);
       if (fakeOn) setFakeUnlock(false);
       if (menuHost) menuHost.remove();
@@ -1982,7 +2066,7 @@
     const generalPane = el("div", "body two");
     generalPane.append(
       section("Automation", [
-        toggleRow("Random Answer", "Works in any game mode", () => gflags.random, v => api.general.randomAnswer(v)),
+        toggleRow("Autoanswer", "Uses learned answers, guesses the rest", () => gflags.random, v => api.general.autoAnswer(v)),
         toggleRow("Auto Continue", "Press continue for you", () => gflags.cont, v => api.general.autoContinue(v)),
       ]),
       section("Status", [
@@ -1996,6 +2080,7 @@
             if (!info) return { text: "-", tone: "muted" };
             return { text: info.done ? "Answered" : info.choices.length + " choices", tone: info.done ? "muted" : "good" };
           }],
+          ["Learned", () => ({ text: String(answerTable.size) })],
         ]),
       ]),
     );
@@ -2215,6 +2300,9 @@
 
   const start = () => {
     document.addEventListener("click", onHackClick, true);
+    window.addEventListener("click", onPickEvent, true);
+    window.addEventListener("keydown", onPickEvent, true);
+    recordTimer = setInterval(recordTick, 250);
     window.addEventListener("input", onMinutesInput, true);
     window.addEventListener("change", onMinutesInput, true);
     removeMinutesGuard = () => {
