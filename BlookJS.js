@@ -337,6 +337,7 @@
       return;
     }
     const key = questionKey(info);
+    recordFeedback(info);
     if (!contState || contState.key !== key) contState = { key, sends: 0, last: 0 };
     if (contState.sends >= 6 || now - contState.last < 400) return;
     contState.sends += 1;
@@ -1073,9 +1074,7 @@
     if (answer) lastPicked = { key: questionKey(info), answer: answer.trim() };
   };
 
-  const recordTick = () => {
-    const info = readQuestion();
-    if (!info || !info.done) return;
+  const recordFeedback = info => {
     const key = questionKey(info);
     if (lastRecorded === key) return;
     lastRecorded = key;
@@ -1084,6 +1083,11 @@
     let answer = correct.length ? String(correct[0]) : null;
     if (!answer && fb.isCorrect === true && lastPicked && lastPicked.key === key) answer = lastPicked.answer;
     if (answer) rememberAnswer(info.question.text, answer);
+  };
+
+  const recordTick = () => {
+    const info = readQuestion();
+    if (info && info.done) recordFeedback(info);
   };
 
   const setGeneralFlag = (name, enabled) => {
@@ -1404,7 +1408,7 @@
   };
 
   const api = {
-    version: "0.14.0",
+    version: "0.14.1",
     crypto: {
       getPrize: () => lastPrize,
       reveal: () => {
