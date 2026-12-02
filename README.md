@@ -12,7 +12,7 @@ and lobby inventory actions.
 ## Changelog
 ### v0.14.1
 Bug Fixes:
-- Fixed bug where Auto Correct and Auto Answer conflict. Now you can learn answers fast instead of waiting for the dumb 3 second
+- Fixed bug where Auto Correct and Auto Answer conflict. Now you can learn answers fast instead of waiting for the dumb 3 second timer
 
 
 ## Features
