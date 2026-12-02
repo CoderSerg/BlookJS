@@ -10,12 +10,10 @@ and lobby inventory actions.
 > can break when Blooket changes its website.
 
 ## Changelog
-### v0.14
-Additions:
-- Replaced "Random Answer" with "Autoanswer": Learns the correct answers gradually and when it gets a learned answer it picks the correct option, when it gets it wrong it sees the correct one and learns it. No question limit, could be like 5000, but it would take very very very long time to learn. So it's like an educated guess basically. (Requested by @jeffisthebe, issue #1)
+### v0.14.1
+Bug Fixes:
+- Fixed bug where Auto Correct and Auto Answer conflict. Now you can learn answers fast instead of waiting for the dumb 3 second
 
-Bugs:
-- While testing I found a bug where it wouldn't learn wrong answers 80% of the time if Auto Continue was on, so you had to switch it off and wait for the annoying 3 second timer. Fixing in next update.
 
 ## Features
 
