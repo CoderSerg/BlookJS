@@ -20,8 +20,7 @@ jobs:
         with:
           node-version: 20
       - name: Compile bookmarklet
-        working-directory: src
-        run: bash compilebookmarklet
+        run: bash src/compilebookmarklet
       - name: Commit generated bookmarklet
         run: |
           git config user.name "github-actions[bot]"
