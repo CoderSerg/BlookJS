@@ -1753,6 +1753,7 @@
     .btn.purple { background: #9a49aa; color: #fafafa; }
     .pill { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 2147483000; display: none; align-items: center; min-height: 46px; padding: 10px 18px; border: 0; border-bottom: 4px solid rgba(0, 0, 0, 0.28); border-radius: 10px; background: #0bc2cf; color: #ffffff; font-family: 'BlookJS Titan One', 'Titan One', 'Nunito', sans-serif; font-size: 18px; cursor: pointer; }
     .nofont .title, .nofont .pill { font-weight: 800; }
+    .min { transform: none !important; }
     .min .panel { display: none; }
     .min .pill { display: flex; }
     @media (max-width: 700px) {
