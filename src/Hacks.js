@@ -2193,7 +2193,7 @@
     const sizeRow = el("div", "row");
     const sizeText = el("div", "");
     sizeText.append(el("div", "label", "Window size"));
-    sizeText.append(el("div", "sub", "Set the menu scale from 0 to 1"));
+    sizeText.append(el("div", "sub", "Set the menu scale from 0% to 100%"));
     const sizeControl = el("div", "");
     sizeControl.style.display = "flex";
     sizeControl.style.alignItems = "center";
@@ -2201,21 +2201,22 @@
     const sizeInput = el("input", "field size-input");
     sizeInput.type = "number";
     sizeInput.min = "0";
-    sizeInput.max = "1";
-    sizeInput.step = "0.01";
-    sizeInput.value = "1";
-    sizeInput.setAttribute("aria-label", "Window size");
+    sizeInput.max = "100";
+    sizeInput.step = "1";
+    sizeInput.value = "100";
+    sizeInput.setAttribute("aria-label", "Window size percentage");
     const applyScale = () => {
       if (sizeInput.value === "") return;
       const value = Number(sizeInput.value);
       if (!Number.isFinite(value)) return;
-      const scale = Math.min(1, Math.max(0, value));
-      sizeInput.value = String(scale);
+      const percentage = Math.min(100, Math.max(0, value));
+      const scale = percentage / 100;
+      sizeInput.value = String(percentage);
       wrap.style.transform = "scale(" + scale + ")";
     };
     sizeInput.addEventListener("input", applyScale);
     applyScale();
-    sizeControl.append(sizeInput);
+    sizeControl.append(sizeInput, el("span", "", "%"));
     sizeRow.append(sizeText, sizeControl);
     settingsPane.append(section("Appearance", [sizeRow]));
 
@@ -2271,7 +2272,7 @@
     });
     head.addEventListener("pointermove", event => {
       if (!drag) return;
-      const scale = Number(sizeInput.value);
+      const scale = Number(sizeInput.value) / 100;
       const bounds = wrap.getBoundingClientRect();
       const x = Math.min(Math.max(0, event.clientX - drag.dx), window.innerWidth - bounds.width);
       const y = Math.min(Math.max(0, event.clientY - drag.dy), window.innerHeight - bounds.height);

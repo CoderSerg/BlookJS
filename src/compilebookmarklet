@@ -1,11 +1,11 @@
 
 #!/bin/bash
 
-INPUT="Hacks.js"
-OUTPUT="bookmarklet.js"
+INPUT="src/Hacks.js"
+OUTPUT="src/bookmarklet.js"
 
 if [ ! -f "$INPUT" ]; then
-    echo "Error: input.js not found."
+    echo "Error: Hacks.js not found."
     exit 1
 fi
 

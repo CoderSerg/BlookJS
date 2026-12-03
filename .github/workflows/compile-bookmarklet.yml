@@ -30,6 +30,14 @@ jobs:
           if git diff --cached --quiet; then
             echo "bookmarklet.js is already up to date."
           else
-            git commit -m "Build bookmarklet"
+            git commit -m "Compile bookmarklet"
             git push
           fi
+      - name: Create release with bookmarklet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "bookmarklet-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" src/bookmarklet.js \
+            --target "$(git rev-parse HEAD)" \
+            --title "Bookmarklet build ${GITHUB_RUN_NUMBER}" \
+            --notes "Compiled bookmarklet."
