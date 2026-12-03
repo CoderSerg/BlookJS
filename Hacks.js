@@ -1700,7 +1700,7 @@
     :host { all: initial; }
     * { box-sizing: border-box; font-family: 'BlookJS Nunito', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif; }
     [hidden] { display: none !important; }
-    .wrap { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: min(660px, calc(100vw - 24px)); z-index: 2147483000; color: #fafafa; transform: scale(0.76); transform-origin: bottom right; }
+    .wrap { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: min(660px, calc(100vw - 24px)); z-index: 2147483000; color: #fafafa; transform-origin: bottom right; }
     .panel { display: flex; flex-direction: column; height: min(414px, calc(100vh - 24px)); height: min(414px, calc(100dvh - 24px)); background: #18181b; border: 2px solid #27272a; border-radius: 12px; overflow: hidden; }
     .head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 8px 10px 8px 16px; background: #0bc2cf; color: #09090b; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
     .title { font-family: 'BlookJS Titan One', 'Titan One', 'Nunito', sans-serif; font-size: 20px; letter-spacing: 0.3px; color: #ffffff; }
@@ -1731,8 +1731,7 @@
     .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 3px 2px; }
     .label { font-size: 14px; font-weight: 800; }
     .sub { margin-top: 1px; font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #a1a1aa; }
-    .range { width: min(220px, 100%); accent-color: #0bc2cf; }
-    .range-value { min-width: 42px; text-align: right; font-size: 13px; font-weight: 800; }
+    .size-input { width: 90px; min-height: 36px; margin: 0; }
     .switch { position: relative; flex: none; width: 46px; height: 26px; border: 0; border-radius: 999px; background: #3f3f46; cursor: pointer; transition: background 0.15s; }
     .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fafafa; transition: transform 0.15s; }
     .switch[aria-checked="true"] { background: #7fbb43; }
@@ -2199,20 +2198,24 @@
     sizeControl.style.display = "flex";
     sizeControl.style.alignItems = "center";
     sizeControl.style.gap = "8px";
-    const sizeInput = el("input", "range");
-    sizeInput.type = "range";
+    const sizeInput = el("input", "field size-input");
+    sizeInput.type = "number";
     sizeInput.min = "0";
     sizeInput.max = "1";
     sizeInput.step = "0.01";
     sizeInput.value = "1";
     sizeInput.setAttribute("aria-label", "Window size");
-    const sizeValue = el("output", "range-value", "0.76");
-    sizeInput.addEventListener("input", () => {
-      const scale = Number(sizeInput.value);
+    const applyScale = () => {
+      if (sizeInput.value === "") return;
+      const value = Number(sizeInput.value);
+      if (!Number.isFinite(value)) return;
+      const scale = Math.min(1, Math.max(0, value));
+      sizeInput.value = String(scale);
       wrap.style.transform = "scale(" + scale + ")";
-      sizeValue.textContent = scale.toFixed(2);
-    });
-    sizeControl.append(sizeInput, sizeValue);
+    };
+    sizeInput.addEventListener("input", applyScale);
+    applyScale();
+    sizeControl.append(sizeInput);
     sizeRow.append(sizeText, sizeControl);
     settingsPane.append(section("Appearance", [sizeRow]));
 
