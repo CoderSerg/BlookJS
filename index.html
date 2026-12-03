@@ -309,7 +309,7 @@
 
       <section class="card" aria-labelledby="install-title">
         <div class="card-head">
-          <h2 id="install-title">Add the demo bookmarklet</h2>
+          <h2 id="install-title">Add the bookmarklet</h2>
           <p>Keep this page open while you set it up.</p>
         </div>
 
@@ -333,12 +333,12 @@
           <article class="step">
             <span class="step-number">2</span>
             <strong>Drag the button</strong>
-            <p>Click and drag the blue Demo Bookmarklet button to the bar.</p>
+            <p>Click and drag the blue Bookmarklet button to the bar.</p>
           </article>
           <article class="step">
             <span class="step-number">3</span>
             <strong>Try the demo</strong>
-            <p>Open any page and click the saved bookmark to see the harmless demo message.</p>
+            <p>Open <a href="https://play.blooket.com/play">Blooket</a> and click the saved bookmark to run the blooket hacks. </p>
           </article>
         </div>
       </section>
@@ -357,7 +357,7 @@
       copyButton.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(link.href);
-          status.textContent = "Demo bookmarklet copied.";
+          status.textContent = "bookmarklet copied.";
         } catch (error) {
           status.textContent = "Clipboard access is unavailable. Drag the button to your bookmarks bar instead.";
         }
