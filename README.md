@@ -26,6 +26,7 @@ Bug Fixes:
 -   Status messages for action results and errors
 -   A small minimized pill in the bottom left to reopen the menu
 -   `Alt/Option+B` keyboard shortcut to show or hide the panel
+-   Run `./compilebookmarklet` in terminal to compile or use GitHub Actions. GitHub Actions commits the generated file when it changes and publishes each build as a GitHub release containing `bookmarklet.js`.
 
 ## Tabs
 
@@ -163,6 +164,7 @@ state to be available.
 ## Technical overview
 
 -   **Language:** JavaScript
+-   GitHub Actions compiles `src/Hacks.js` into `src/bookmarklet.js` on relevant pushes and commits the generated file when it changes.
 -   **Interface:** DOM-based floating panel using Shadow DOM for UI
     isolation
 -   **Game integration:** reads page state and uses available game

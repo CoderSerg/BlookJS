@@ -1,0 +1,33 @@
+
+#!/bin/bash
+
+INPUT="src/Hacks.js"
+OUTPUT="src/bookmarklet.js"
+
+if [ ! -f "$INPUT" ]; then
+    echo "Error: Hacks.js not found."
+    exit 1
+fi
+
+if ! command -v npx >/dev/null 2>&1; then
+    echo "Error: Node.js/npm is required."
+    exit 1
+fi
+
+echo "Compiling bookmarklet..."
+
+MINIFIED=$(npx --yes terser "$INPUT" \
+    --compress \
+    --mangle \
+    --format "comments=false")
+
+if [ $? -ne 0 ] || [ -z "$MINIFIED" ]; then
+    echo "Compilation failed."
+    exit 1
+fi
+
+printf 'javascript:%s' "$MINIFIED" > "$OUTPUT"
+
+echo "Compilation successful!"
+echo "Output: $OUTPUT"
+echo "Characters: $(wc -c < "$OUTPUT")"

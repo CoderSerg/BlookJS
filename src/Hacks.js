@@ -1700,7 +1700,7 @@
     :host { all: initial; }
     * { box-sizing: border-box; font-family: 'BlookJS Nunito', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif; }
     [hidden] { display: none !important; }
-    .wrap { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: min(660px, calc(100vw - 24px)); z-index: 2147483000; color: #fafafa; }
+    .wrap { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: min(660px, calc(100vw - 24px)); z-index: 2147483000; color: #fafafa; transform-origin: bottom right; }
     .panel { display: flex; flex-direction: column; height: min(414px, calc(100vh - 24px)); height: min(414px, calc(100dvh - 24px)); background: #18181b; border: 2px solid #27272a; border-radius: 12px; overflow: hidden; }
     .head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 8px 10px 8px 16px; background: #0bc2cf; color: #09090b; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
     .title { font-family: 'BlookJS Titan One', 'Titan One', 'Nunito', sans-serif; font-size: 20px; letter-spacing: 0.3px; color: #ffffff; }
@@ -1731,6 +1731,7 @@
     .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 3px 2px; }
     .label { font-size: 14px; font-weight: 800; }
     .sub { margin-top: 1px; font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #a1a1aa; }
+    .size-input { width: 90px; min-height: 36px; margin: 0; }
     .switch { position: relative; flex: none; width: 46px; height: 26px; border: 0; border-radius: 999px; background: #3f3f46; cursor: pointer; transition: background 0.15s; }
     .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fafafa; transition: transform 0.15s; }
     .switch[aria-checked="true"] { background: #7fbb43; }
@@ -1752,6 +1753,7 @@
     .btn.purple { background: #9a49aa; color: #fafafa; }
     .pill { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 2147483000; display: none; align-items: center; min-height: 46px; padding: 10px 18px; border: 0; border-bottom: 4px solid rgba(0, 0, 0, 0.28); border-radius: 10px; background: #0bc2cf; color: #ffffff; font-family: 'BlookJS Titan One', 'Titan One', 'Nunito', sans-serif; font-size: 18px; cursor: pointer; }
     .nofont .title, .nofont .pill { font-weight: 800; }
+    .min { transform: none !important; }
     .min .panel { display: none; }
     .min .pill { display: flex; }
     @media (max-width: 700px) {
@@ -2188,7 +2190,38 @@
       section("Actions", [cafeButtons]),
     );
 
-    const panes = { general: generalPane, lobby: lobbyPane, quest: questPane, crypto: cryptoPane, fish: fishPane, cafe: cafePane };
+    const settingsPane = el("div", "body two");
+    const sizeRow = el("div", "row");
+    const sizeText = el("div", "");
+    sizeText.append(el("div", "label", "Window size"));
+    sizeText.append(el("div", "sub", "Set the menu scale from 0% to 100%"));
+    const sizeControl = el("div", "");
+    sizeControl.style.display = "flex";
+    sizeControl.style.alignItems = "center";
+    sizeControl.style.gap = "8px";
+    const sizeInput = el("input", "field size-input");
+    sizeInput.type = "number";
+    sizeInput.min = "0";
+    sizeInput.max = "100";
+    sizeInput.step = "1";
+    sizeInput.value = "100";
+    sizeInput.setAttribute("aria-label", "Window size percentage");
+    const applyScale = () => {
+      if (sizeInput.value === "") return;
+      const value = Number(sizeInput.value);
+      if (!Number.isFinite(value)) return;
+      const percentage = Math.min(100, Math.max(0, value));
+      const scale = percentage / 100;
+      sizeInput.value = String(percentage);
+      wrap.style.transform = "scale(" + scale + ")";
+    };
+    sizeInput.addEventListener("input", applyScale);
+    applyScale();
+    sizeControl.append(sizeInput, el("span", "", "%"));
+    sizeRow.append(sizeText, sizeControl);
+    settingsPane.append(section("Appearance", [sizeRow]));
+
+    const panes = { general: generalPane, lobby: lobbyPane, quest: questPane, crypto: cryptoPane, fish: fishPane, cafe: cafePane, settings: settingsPane };
     const tabs = el("div", "tabs");
     tabs.setAttribute("role", "tablist");
     tabs.setAttribute("aria-orientation", "vertical");
@@ -2199,7 +2232,7 @@
         tabButtons[key].setAttribute("aria-selected", String(key === name));
       });
     };
-    [["general", "General"], ["lobby", "Lobby"], ["quest", "Gold Quest"], ["crypto", "Crypto Hack"], ["fish", "Fishing Frenzy"], ["cafe", "Cafe"]].forEach(([key, label]) => {
+    [["general", "General"], ["lobby", "Lobby"], ["quest", "Gold Quest"], ["crypto", "Crypto Hack"], ["fish", "Fishing Frenzy"], ["cafe", "Cafe"], ["settings", "Settings"]].forEach(([key, label]) => {
       const tab = el("button", "tab", label);
       tab.type = "button";
       tab.setAttribute("role", "tab");
@@ -2216,7 +2249,7 @@
       : "general");
 
     const content = el("div", "content");
-    content.append(generalPane, lobbyPane, questPane, cryptoPane, fishPane, cafePane);
+    content.append(generalPane, lobbyPane, questPane, cryptoPane, fishPane, cafePane, settingsPane);
     const main = el("div", "main");
     main.append(tabs, content, status);
     panel.append(head, main);
@@ -2240,10 +2273,12 @@
     });
     head.addEventListener("pointermove", event => {
       if (!drag) return;
-      const x = Math.min(Math.max(0, event.clientX - drag.dx), window.innerWidth - wrap.offsetWidth);
-      const y = Math.min(Math.max(0, event.clientY - drag.dy), window.innerHeight - wrap.offsetHeight);
-      wrap.style.left = x + "px";
-      wrap.style.top = y + "px";
+      const scale = Number(sizeInput.value) / 100;
+      const bounds = wrap.getBoundingClientRect();
+      const x = Math.min(Math.max(0, event.clientX - drag.dx), window.innerWidth - bounds.width);
+      const y = Math.min(Math.max(0, event.clientY - drag.dy), window.innerHeight - bounds.height);
+      wrap.style.left = (x - wrap.offsetWidth * (1 - scale)) + "px";
+      wrap.style.top = (y - wrap.offsetHeight * (1 - scale)) + "px";
       wrap.style.right = "auto";
       wrap.style.bottom = "auto";
     });
