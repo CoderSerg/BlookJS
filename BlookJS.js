@@ -43,6 +43,17 @@
   const fakeAdded = new Map();
   let lastActionVia = "";
   let fakeTimer = null;
+  const MIN_SCALE = 0.3;
+  const SCALE_KEY = "blookjs-scale";
+  let menuScale = 1;
+  let resizeOn = false;
+  let menuWrapEl = null;
+  try {
+    const saved = parseFloat(window.localStorage.getItem(SCALE_KEY));
+    if (saved >= MIN_SCALE && saved <= 1) menuScale = saved;
+  } catch (error) {
+    menuScale = 1;
+  }
   const kflags = { serve: false, ask: false };
   let lastCafe = 0;
   let lastAsk = 0;
@@ -1090,6 +1101,60 @@
     if (info && info.done) recordFeedback(info);
   };
 
+  const applyScale = (left, top) => {
+    const wrap = menuWrapEl;
+    if (!wrap) return;
+    if (left !== undefined) {
+      wrap.style.left = left + "px";
+      wrap.style.top = top + "px";
+      wrap.style.right = "auto";
+      wrap.style.bottom = "auto";
+    }
+    wrap.style.transformOrigin = "top left";
+    wrap.style.transform = menuScale === 1 ? "" : "scale(" + menuScale + ")";
+  };
+
+  const saveScale = () => {
+    try {
+      window.localStorage.setItem(SCALE_KEY, String(menuScale));
+    } catch (error) {
+      return;
+    }
+  };
+
+  const fitInViewport = () => {
+    const wrap = menuWrapEl;
+    if (!wrap || !wrap.style.left) return;
+    const r = wrap.getBoundingClientRect();
+    wrap.style.left = Math.min(Math.max(0, r.left), Math.max(0, window.innerWidth - r.width)) + "px";
+    wrap.style.top = Math.min(Math.max(0, r.top), Math.max(0, window.innerHeight - r.height)) + "px";
+  };
+
+  const setMenuScale = value => {
+    const wrap = menuWrapEl;
+    if (!wrap) return menuScale;
+    const r = wrap.getBoundingClientRect();
+    menuScale = Math.min(1, Math.max(MIN_SCALE, Number(value) || 1));
+    applyScale(r.right - wrap.offsetWidth * menuScale, r.bottom - wrap.offsetHeight * menuScale);
+    fitInViewport();
+    saveScale();
+    return menuScale;
+  };
+
+  const setResizeMode = enabled => {
+    resizeOn = Boolean(enabled);
+    if (menuWrapEl) menuWrapEl.classList.toggle("resizing", resizeOn);
+    return resizeOn;
+  };
+
+  const restoreScale = () => {
+    const wrap = menuWrapEl;
+    if (!wrap || menuScale >= 1) return;
+    const r = wrap.getBoundingClientRect();
+    applyScale(Math.max(0, r.right - wrap.offsetWidth * menuScale), Math.max(0, r.bottom - wrap.offsetHeight * menuScale));
+    fitInViewport();
+  };
+
   const setGeneralFlag = (name, enabled) => {
     gflags[name] = Boolean(enabled);
     syncLoop();
@@ -1408,7 +1473,7 @@
   };
 
   const api = {
-    version: "0.14.1",
+    version: "0.15.0",
     crypto: {
       getPrize: () => lastPrize,
       reveal: () => {
@@ -1664,6 +1729,9 @@
       show: () => menuHost && menuHost.dispatchEvent(new CustomEvent("blookjs-show")),
       hide: () => menuHost && menuHost.dispatchEvent(new CustomEvent("blookjs-hide")),
       toggle: () => menuHost && menuHost.dispatchEvent(new CustomEvent("blookjs-toggle")),
+      setScale: value => setMenuScale(value),
+      getScale: () => menuScale,
+      resize: (enabled = true) => setResizeMode(enabled),
     },
     destroy: () => {
       destroyed = true;
@@ -1752,6 +1820,20 @@
     .btn.purple { background: #9a49aa; color: #fafafa; }
     .pill { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 2147483000; display: none; align-items: center; min-height: 46px; padding: 10px 18px; border: 0; border-bottom: 4px solid rgba(0, 0, 0, 0.28); border-radius: 10px; background: #0bc2cf; color: #ffffff; font-family: 'BlookJS Titan One', 'Titan One', 'Nunito', sans-serif; font-size: 18px; cursor: pointer; }
     .nofont .title, .nofont .pill { font-weight: 800; }
+    .rz { display: none; position: absolute; inset: 0; pointer-events: none; }
+    .resizing .rz { display: block; }
+    .rz > i { position: absolute; pointer-events: auto; touch-action: none; }
+    .rz .n { top: -5px; left: 16px; right: 16px; height: 12px; cursor: ns-resize; }
+    .rz .s { bottom: -5px; left: 16px; right: 16px; height: 12px; cursor: ns-resize; }
+    .rz .e { right: -5px; top: 16px; bottom: 16px; width: 12px; cursor: ew-resize; }
+    .rz .w { left: -5px; top: 16px; bottom: 16px; width: 12px; cursor: ew-resize; }
+    .rz .ne { top: -5px; right: -5px; width: 20px; height: 20px; cursor: nesw-resize; }
+    .rz .sw { bottom: -5px; left: -5px; width: 20px; height: 20px; cursor: nesw-resize; }
+    .rz .nw { top: -5px; left: -5px; width: 20px; height: 20px; cursor: nwse-resize; }
+    .rz .se { bottom: -5px; right: -5px; width: 20px; height: 20px; cursor: nwse-resize; }
+    .resizing .panel { border-color: #0bc2cf; }
+    .min { transform: none !important; }
+    .min .rz { display: none; }
     .min .panel { display: none; }
     .min .pill { display: flex; }
     @media (max-width: 700px) {
@@ -2067,7 +2149,12 @@
       return input;
     };
 
-    const generalPane = el("div", "body two");
+    const menuButtons = el("div", "buttons");
+    menuButtons.append(actionButton("Reset Size", "blue", () => {
+      setMenuScale(1);
+      return "Window size reset";
+    }));
+    const generalPane = el("div", "body");
     generalPane.append(
       section("Automation", [
         toggleRow("Autoanswer", "Uses learned answers, guesses the rest", () => gflags.random, v => api.general.autoAnswer(v)),
@@ -2086,6 +2173,13 @@
           }],
           ["Learned", () => ({ text: String(answerTable.size) })],
         ]),
+      ]),
+      section("Menu", [
+        toggleRow("Resize window", "Drag the edges, 30% to 100%", () => resizeOn, v => {
+          setResizeMode(v);
+          return v ? "Drag any edge or corner (" + Math.round(menuScale * 100) + "%)" : "Resize off";
+        }),
+        menuButtons,
       ]),
     );
 
@@ -2220,7 +2314,41 @@
     const main = el("div", "main");
     main.append(tabs, content, status);
     panel.append(head, main);
-    wrap.append(panel, pill);
+    const rz = el("div", "rz");
+    ["n", "s", "e", "w", "ne", "nw", "se", "sw"].forEach(side => {
+      const handle = el("i", side);
+      handle.dataset.side = side;
+      rz.append(handle);
+    });
+    wrap.append(panel, rz, pill);
+    let rzDrag = null;
+    rz.addEventListener("pointerdown", event => {
+      const side = event.target && event.target.dataset && event.target.dataset.side;
+      if (!side) return;
+      rzDrag = { side, x: event.clientX, y: event.clientY, r: wrap.getBoundingClientRect(), baseW: wrap.offsetWidth, baseH: wrap.offsetHeight };
+      if (event.target.setPointerCapture) event.target.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    rz.addEventListener("pointermove", event => {
+      if (!rzDrag) return;
+      const { side, r, baseW, baseH } = rzDrag;
+      const dx = event.clientX - rzDrag.x;
+      const dy = event.clientY - rzDrag.y;
+      const w = side.includes("e") ? r.width + dx : side.includes("w") ? r.width - dx : null;
+      const h = side.includes("s") ? r.height + dy : side.includes("n") ? r.height - dy : null;
+      const sw = w === null ? null : w / baseW;
+      const sh = h === null ? null : h / baseH;
+      menuScale = Math.min(1, Math.max(MIN_SCALE, sw === null ? sh : sh === null ? sw : Math.max(sw, sh)));
+      applyScale(side.includes("w") ? r.right - baseW * menuScale : r.left, side.includes("n") ? r.bottom - baseH * menuScale : r.top);
+    });
+    const endResize = () => {
+      if (!rzDrag) return;
+      rzDrag = null;
+      fitInViewport();
+      saveScale();
+    };
+    rz.addEventListener("pointerup", endResize);
+    rz.addEventListener("pointercancel", endResize);
     shadow.append(style, wrap);
 
     const setMin = value => wrap.classList.toggle("min", value);
@@ -2240,12 +2368,13 @@
     });
     head.addEventListener("pointermove", event => {
       if (!drag) return;
-      const x = Math.min(Math.max(0, event.clientX - drag.dx), window.innerWidth - wrap.offsetWidth);
-      const y = Math.min(Math.max(0, event.clientY - drag.dy), window.innerHeight - wrap.offsetHeight);
+      const x = Math.min(Math.max(0, event.clientX - drag.dx), window.innerWidth - wrap.offsetWidth * menuScale);
+      const y = Math.min(Math.max(0, event.clientY - drag.dy), window.innerHeight - wrap.offsetHeight * menuScale);
       wrap.style.left = x + "px";
       wrap.style.top = y + "px";
       wrap.style.right = "auto";
       wrap.style.bottom = "auto";
+      wrap.style.transformOrigin = "top left";
     });
     const endDrag = () => {
       drag = null;
@@ -2253,6 +2382,8 @@
     head.addEventListener("pointerup", endDrag);
     head.addEventListener("pointercancel", endDrag);
 
+    menuWrapEl = wrap;
+    wrap.classList.toggle("resizing", resizeOn);
     refreshMenu = refresh;
     return host;
   };
@@ -2316,6 +2447,7 @@
     removeHackClick = () => document.removeEventListener("click", onHackClick, true);
     menuHost = buildMenu();
     document.body.appendChild(menuHost);
+    restoreScale();
     window.addEventListener("keydown", onKey);
     removeKeyHandler = () => window.removeEventListener("keydown", onKey);
     timers.refresh = setInterval(() => refreshMenu(), 400);
