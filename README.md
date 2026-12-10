@@ -10,9 +10,9 @@ and lobby inventory actions.
 > can break when Blooket changes its website.
 
 ## Changelog
-### v0.14.1
-Bug Fixes:
-- Fixed bug where Auto Correct and Auto Answer conflict. Now you can learn answers fast instead of waiting for the dumb 3 second timer
+### v0.15
+Features added:
+- Window size changer (thanks to @MrGuy987)
 
 
 ## Features
